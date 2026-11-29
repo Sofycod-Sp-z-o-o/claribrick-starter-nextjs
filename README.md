@@ -110,8 +110,8 @@ key. Required repository configuration:
   and reads `DATABASE_URL` and any other runtime secret from Google Secret
   Manager at deploy time; nothing is printed to the workflow log.
 
-The workflow runs only when you start it (*Actions → Deploy to Cloud Run
-(staging) → Run workflow*); both inputs are optional. Nothing in it names the
+The workflow runs only when you start it (_Actions → Deploy to Cloud Run
+(staging) → Run workflow_); both inputs are optional. Nothing in it names the
 template: the service is `GCP_SERVICE_NAME`, or `<repository name>-staging`
 when that variable is not set; the image is named after the repository; the
 database URL is read from the Secret Manager secret `GCP_DATABASE_URL_SECRET`,
