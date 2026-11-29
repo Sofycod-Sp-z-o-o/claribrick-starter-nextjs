@@ -33,6 +33,13 @@ jobs:
           node-version: "22"
           cache: "npm"
 
+      - name: Check that package.json and package-lock.json are in sync
+        run: |
+          if ! npm ci --dry-run; then
+            echo "::error::package.json and package-lock.json are out of sync. Run 'npm install' locally and commit the updated package-lock.json."
+            exit 1
+          fi
+
       - name: Install dependencies
         run: npm ci
 
