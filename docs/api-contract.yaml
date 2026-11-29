@@ -1,0 +1,140 @@
+openapi: "3.0.3"
+info:
+  title: Claribrick starter (Next.js) API
+  version: "0.1.0"
+  description: >
+    The contract every Claribrick starter template must meet: health, and
+    cookie-based sign-in. The platform's own generated API grows beyond this,
+    but these routes and shapes never change.
+servers:
+  - url: /api
+paths:
+  /health:
+    get:
+      summary: Liveness and readiness report.
+      operationId: getHealth
+      responses:
+        "200":
+          description: The service's own health report.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthReport"
+  /auth/login:
+    post:
+      summary: Sign in with an email and password.
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Signed in. A session cookie is set.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionBody"
+        "401":
+          description: Wrong email or password.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422":
+          description: The request body failed validation.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "429":
+          description: Too many attempts from this address.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /auth/logout:
+    post:
+      summary: End the current session.
+      operationId: logout
+      responses:
+        "204":
+          description: Signed out. The session cookie is cleared.
+  /auth/session:
+    get:
+      summary: The signed-in user, if any.
+      operationId: getSession
+      responses:
+        "200":
+          description: There is a signed-in user.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionBody"
+        "401":
+          description: No valid session cookie.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+components:
+  schemas:
+    HealthReport:
+      type: object
+      required: [status, version, database, migration]
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded]
+        version:
+          type: string
+        database:
+          type: string
+          enum: [ok, down]
+        migration:
+          type: string
+          nullable: true
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+    User:
+      type: object
+      required: [id, email, role]
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: [admin, user]
+    SessionBody:
+      type: object
+      required: [user]
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+    Problem:
+      type: object
+      required: [type, title, status, code]
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        code:
+          type: string
+        detail:
+          type: string

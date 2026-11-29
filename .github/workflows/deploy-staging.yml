@@ -1,0 +1,95 @@
+name: Deploy to Cloud Run (staging)
+
+on:
+  workflow_dispatch:
+    inputs:
+      project_id:
+        description: Google Cloud project id
+        required: true
+      region:
+        description: Cloud Run region
+        required: true
+        default: europe-west1
+
+permissions:
+  contents: read
+  id-token: write # required for Workload Identity Federation; no stored key is used
+
+env:
+  SERVICE_NAME: claribrick-starter-nextjs-staging
+  IMAGE: ${{ inputs.region }}-docker.pkg.dev/${{ inputs.project_id }}/app/claribrick-starter-nextjs:${{ github.sha }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: auth
+        name: Authenticate to Google Cloud (Workload Identity Federation)
+        uses: google-github-actions/auth@v2
+        with:
+          project_id: ${{ inputs.project_id }}
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker ${{ inputs.region }}-docker.pkg.dev --quiet
+
+      - name: Build and push the image
+        run: |
+          docker build -t "$IMAGE" .
+          docker push "$IMAGE"
+
+      - name: Read runtime configuration from Secret Manager
+        id: config
+        run: |
+          echo "::add-mask::$(gcloud secrets versions access latest --secret=starter-nextjs-database-url --project "${{ inputs.project_id }}")"
+          echo "database_url_secret=starter-nextjs-database-url:latest" >> "$GITHUB_OUTPUT"
+
+      - name: Run pending migrations against the staging database
+        run: |
+          docker run --rm \
+            -e DATABASE_URL="$(gcloud secrets versions access latest --secret=starter-nextjs-database-url --project '${{ inputs.project_id }}')" \
+            --entrypoint npx \
+            "$IMAGE" prisma migrate deploy
+
+      - name: Deploy the new revision without traffic
+        run: |
+          gcloud run deploy "$SERVICE_NAME" \
+            --project "${{ inputs.project_id }}" \
+            --region "${{ inputs.region }}" \
+            --image "$IMAGE" \
+            --set-secrets "DATABASE_URL=${{ steps.config.outputs.database_url_secret }}" \
+            --no-traffic \
+            --tag "pending-${{ github.run_id }}" \
+            --quiet
+
+      - name: Smoke test the new revision
+        run: |
+          URL=$(gcloud run services describe "$SERVICE_NAME" \
+            --project "${{ inputs.project_id }}" --region "${{ inputs.region }}" \
+            --format "value(status.traffic[?tag=='pending-${{ github.run_id }}'].url)" | head -n1)
+          for i in $(seq 1 30); do
+            if curl -fsS "$URL/api/health" > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "New revision never became healthy; aborting the switch"
+          exit 1
+
+      - name: Switch traffic to the new revision
+        run: |
+          gcloud run services update-traffic "$SERVICE_NAME" \
+            --project "${{ inputs.project_id }}" \
+            --region "${{ inputs.region }}" \
+            --to-latest \
+            --quiet
+
+      # Rollback (manual, documented in README.md):
+      #   gcloud run services update-traffic <service> --region <region> \
+      #     --to-revisions <previous-revision>=100

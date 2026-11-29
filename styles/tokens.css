@@ -1,0 +1,102 @@
+/*
+ * Material Design 3 design tokens. A platform-generated project replaces this
+ * file with its own tokens (same variable names); the app must never read a
+ * hard-coded color, radius, or font size outside this file.
+ */
+:root {
+  color-scheme: light;
+
+  /* Color roles */
+  --md-sys-color-primary: #4a5fd1;
+  --md-sys-color-on-primary: #ffffff;
+  --md-sys-color-primary-container: #dde1ff;
+  --md-sys-color-on-primary-container: #000c5f;
+  --md-sys-color-secondary: #5a5d72;
+  --md-sys-color-on-secondary: #ffffff;
+  --md-sys-color-secondary-container: #dfe1f9;
+  --md-sys-color-on-secondary-container: #171a2c;
+  --md-sys-color-error: #ba1a1a;
+  --md-sys-color-on-error: #ffffff;
+  --md-sys-color-error-container: #ffdad6;
+  --md-sys-color-on-error-container: #410002;
+  --md-sys-color-background: #fcf8ff;
+  --md-sys-color-on-background: #1b1b21;
+  --md-sys-color-surface: #fcf8ff;
+  --md-sys-color-on-surface: #1b1b21;
+  --md-sys-color-surface-variant: #e3e1ec;
+  --md-sys-color-on-surface-variant: #46464f;
+  --md-sys-color-outline: #777680;
+  --md-sys-color-outline-variant: #c7c5d0;
+
+  /* Type scale */
+  --md-sys-typescale-display-large-size: 57px;
+  --md-sys-typescale-headline-large-size: 32px;
+  --md-sys-typescale-headline-medium-size: 28px;
+  --md-sys-typescale-title-large-size: 22px;
+  --md-sys-typescale-title-medium-size: 16px;
+  --md-sys-typescale-body-large-size: 16px;
+  --md-sys-typescale-body-medium-size: 14px;
+  --md-sys-typescale-label-large-size: 14px;
+  --md-sys-typescale-font: "Roboto", system-ui, -apple-system, sans-serif;
+
+  /* Shape */
+  --md-sys-shape-corner-small: 8px;
+  --md-sys-shape-corner-medium: 12px;
+  --md-sys-shape-corner-large: 16px;
+  --md-sys-shape-corner-full: 999px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --md-sys-color-primary: #b9c3ff;
+    --md-sys-color-on-primary: #1a2978;
+    --md-sys-color-primary-container: #30418f;
+    --md-sys-color-on-primary-container: #dde1ff;
+    --md-sys-color-secondary: #c3c5dd;
+    --md-sys-color-on-secondary: #2c2f42;
+    --md-sys-color-secondary-container: #434659;
+    --md-sys-color-on-secondary-container: #dfe1f9;
+    --md-sys-color-error: #ffb4ab;
+    --md-sys-color-on-error: #690005;
+    --md-sys-color-error-container: #93000a;
+    --md-sys-color-on-error-container: #ffdad6;
+    --md-sys-color-background: #121318;
+    --md-sys-color-on-background: #e4e1e9;
+    --md-sys-color-surface: #121318;
+    --md-sys-color-on-surface: #e4e1e9;
+    --md-sys-color-surface-variant: #46464f;
+    --md-sys-color-on-surface-variant: #c7c5d0;
+    --md-sys-color-outline: #91909a;
+    --md-sys-color-outline-variant: #46464f;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --md-sys-color-primary: #b9c3ff;
+  --md-sys-color-on-primary: #1a2978;
+  --md-sys-color-primary-container: #30418f;
+  --md-sys-color-on-primary-container: #dde1ff;
+  --md-sys-color-secondary: #c3c5dd;
+  --md-sys-color-on-secondary: #2c2f42;
+  --md-sys-color-secondary-container: #434659;
+  --md-sys-color-on-secondary-container: #dfe1f9;
+  --md-sys-color-error: #ffb4ab;
+  --md-sys-color-on-error: #690005;
+  --md-sys-color-error-container: #93000a;
+  --md-sys-color-on-error-container: #ffdad6;
+  --md-sys-color-background: #121318;
+  --md-sys-color-on-background: #e4e1e9;
+  --md-sys-color-surface: #121318;
+  --md-sys-color-on-surface: #e4e1e9;
+  --md-sys-color-surface-variant: #46464f;
+  --md-sys-color-on-surface-variant: #c7c5d0;
+  --md-sys-color-outline: #91909a;
+  --md-sys-color-outline-variant: #46464f;
+}
+
+body {
+  background: var(--md-sys-color-background);
+  color: var(--md-sys-color-on-background);
+}
