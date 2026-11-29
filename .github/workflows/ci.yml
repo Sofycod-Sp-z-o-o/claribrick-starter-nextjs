@@ -26,19 +26,12 @@ jobs:
       NODE_ENV: test
       SEED_ADMIN_EMAIL: admin@example.com
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: "22"
           cache: "npm"
-
-      - name: Check that package.json and package-lock.json are in sync
-        run: |
-          if ! npm ci --dry-run; then
-            echo "::error::package.json and package-lock.json are out of sync. Run 'npm install' locally and commit the updated package-lock.json."
-            exit 1
-          fi
 
       - name: Install dependencies
         run: npm ci
@@ -65,7 +58,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: lint-test-build
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Bring up the stack
         run: docker compose up --build -d
