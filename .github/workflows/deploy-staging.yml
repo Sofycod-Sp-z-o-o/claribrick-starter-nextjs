@@ -4,64 +4,77 @@ on:
   workflow_dispatch:
     inputs:
       project_id:
-        description: Google Cloud project id
-        required: true
+        description: "Google Cloud project id (default: the repository variable GCP_PROJECT_ID)"
+        required: false
       region:
-        description: Cloud Run region
-        required: true
-        default: europe-west1
+        description: "Cloud Run region (default: the repository variable GCP_REGION, else europe-west1)"
+        required: false
 
 permissions:
   contents: read
   id-token: write # required for Workload Identity Federation; no stored key is used
 
+# Started only by hand. Nothing here names the template: the service, the image and the secret are named after the repository,
+# so a project created from the template never deploys into another project's service.
 env:
-  SERVICE_NAME: claribrick-starter-nextjs-staging
-  IMAGE: ${{ inputs.region }}-docker.pkg.dev/${{ inputs.project_id }}/app/claribrick-starter-nextjs:${{ github.sha }}
+  PROJECT_ID: ${{ inputs.project_id || vars.GCP_PROJECT_ID }}
+  REGION: ${{ inputs.region || vars.GCP_REGION || 'europe-west1' }}
+  SERVICE_NAME: ${{ vars.GCP_SERVICE_NAME || format('{0}-staging', github.event.repository.name) }}
+  IMAGE_NAME: ${{ github.event.repository.name }}
+  DATABASE_URL_SECRET: ${{ vars.GCP_DATABASE_URL_SECRET || format('{0}-database-url', github.event.repository.name) }}
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     environment: staging
     steps:
+      - name: Check the parameters
+        run: |
+          if [ -z "${PROJECT_ID}" ]; then
+            echo "No Google Cloud project: give project_id when you run the workflow, or set the repository variable GCP_PROJECT_ID." >&2
+            exit 1
+          fi
+
       - uses: actions/checkout@v5
 
       - id: auth
         name: Authenticate to Google Cloud (Workload Identity Federation)
         uses: google-github-actions/auth@v2
         with:
-          project_id: ${{ inputs.project_id }}
+          project_id: ${{ env.PROJECT_ID }}
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
 
       - uses: google-github-actions/setup-gcloud@v2
 
       - name: Configure Docker for Artifact Registry
-        run: gcloud auth configure-docker ${{ inputs.region }}-docker.pkg.dev --quiet
+        run: gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
 
       - name: Build and push the image
         run: |
+          IMAGE="${REGION}-docker.pkg.dev/${PROJECT_ID}/app/${IMAGE_NAME}:${GITHUB_SHA}"
+          echo "IMAGE=${IMAGE}" >> "$GITHUB_ENV"
           docker build -t "$IMAGE" .
           docker push "$IMAGE"
 
       - name: Read runtime configuration from Secret Manager
         id: config
         run: |
-          echo "::add-mask::$(gcloud secrets versions access latest --secret=starter-nextjs-database-url --project "${{ inputs.project_id }}")"
-          echo "database_url_secret=starter-nextjs-database-url:latest" >> "$GITHUB_OUTPUT"
+          echo "::add-mask::$(gcloud secrets versions access latest --secret="${DATABASE_URL_SECRET}" --project "${PROJECT_ID}")"
+          echo "database_url_secret=${DATABASE_URL_SECRET}:latest" >> "$GITHUB_OUTPUT"
 
       - name: Run pending migrations against the staging database
         run: |
           docker run --rm \
-            -e DATABASE_URL="$(gcloud secrets versions access latest --secret=starter-nextjs-database-url --project '${{ inputs.project_id }}')" \
+            -e DATABASE_URL="$(gcloud secrets versions access latest --secret="${DATABASE_URL_SECRET}" --project "${PROJECT_ID}")" \
             --entrypoint npx \
             "$IMAGE" prisma migrate deploy
 
       - name: Deploy the new revision without traffic
         run: |
           gcloud run deploy "$SERVICE_NAME" \
-            --project "${{ inputs.project_id }}" \
-            --region "${{ inputs.region }}" \
+            --project "${PROJECT_ID}" \
+            --region "${REGION}" \
             --image "$IMAGE" \
             --set-secrets "DATABASE_URL=${{ steps.config.outputs.database_url_secret }}" \
             --no-traffic \
@@ -71,7 +84,7 @@ jobs:
       - name: Smoke test the new revision
         run: |
           URL=$(gcloud run services describe "$SERVICE_NAME" \
-            --project "${{ inputs.project_id }}" --region "${{ inputs.region }}" \
+            --project "${PROJECT_ID}" --region "${REGION}" \
             --format "value(status.traffic[?tag=='pending-${{ github.run_id }}'].url)" | head -n1)
           for i in $(seq 1 30); do
             if curl -fsS "$URL/api/health" > /dev/null; then
@@ -85,8 +98,8 @@ jobs:
       - name: Switch traffic to the new revision
         run: |
           gcloud run services update-traffic "$SERVICE_NAME" \
-            --project "${{ inputs.project_id }}" \
-            --region "${{ inputs.region }}" \
+            --project "${PROJECT_ID}" \
+            --region "${REGION}" \
             --to-latest \
             --quiet
 

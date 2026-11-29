@@ -102,11 +102,21 @@ replaces this one file with its own tokens.
 Run (staging) using Workload Identity Federation — no stored service-account
 key. Required repository configuration:
 
-- **Variables**: `GCP_PROJECT_ID`, `GCP_REGION`, `GCP_SERVICE_NAME`,
-  `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT`.
+- **Variables**: `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_SERVICE_ACCOUNT`
+  (required), `GCP_PROJECT_ID` and `GCP_REGION` (defaults for the workflow
+  inputs `project_id` and `region`; the region falls back to `europe-west1`),
+  and optionally `GCP_SERVICE_NAME` and `GCP_DATABASE_URL_SECRET`.
 - **Secrets**: none stored in GitHub — the workflow authenticates via OIDC
   and reads `DATABASE_URL` and any other runtime secret from Google Secret
   Manager at deploy time; nothing is printed to the workflow log.
+
+The workflow runs only when you start it (*Actions → Deploy to Cloud Run
+(staging) → Run workflow*); both inputs are optional. Nothing in it names the
+template: the service is `GCP_SERVICE_NAME`, or `<repository name>-staging`
+when that variable is not set; the image is named after the repository; the
+database URL is read from the Secret Manager secret `GCP_DATABASE_URL_SECRET`,
+or `<repository name>-database-url`. A project created from the template
+therefore deploys into its own service.
 
 The workflow applies pending migrations against the target database and only
 switches traffic to the new revision once they succeed; a failed migration
